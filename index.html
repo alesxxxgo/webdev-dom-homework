@@ -53,6 +53,14 @@
     },
   ];
 
+  const sanitizeHtml = (htmlString) => {
+    return htmlString
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  };
+
   function getFormattedDate() {
     const now = new Date();
     const day = String(now.getDate()).padStart(2, "0");
@@ -68,7 +76,9 @@
     const likeButtons = document.querySelectorAll(".like-button");
 
     for (const likeButton of likeButtons) {
-      likeButton.addEventListener("click", () => {
+      likeButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+
         const index = likeButton.dataset.index;
 
         if (comments[index].isLiked) {
@@ -84,13 +94,27 @@
     }
   };
 
+  const initReplyListeners = () => {
+    const commentElements = document.querySelectorAll(".comment");
+
+    for (const commentElement of commentElements) {
+      commentElement.addEventListener("click", () => {
+        const index = commentElement.dataset.index;
+        const comment = comments[index];
+
+        textInput.value = `> ${comment.text}\n\n${comment.name}, `;
+        textInput.focus();
+      });
+    }
+  };
+
   const renderComments = () => {
     const commentsHtml = comments
       .map((comment, index) => {
         const activeLikeClass = comment.isLiked ? "-active-like" : "";
 
         return `
-          <li class="comment">
+          <li class="comment" data-index="${index}">
             <div class="comment-header">
               <div>${comment.name}</div>
               <div>${comment.date}</div>
@@ -114,6 +138,7 @@
     commentsList.innerHTML = commentsHtml;
 
     initLikeButtons();
+    initReplyListeners();
   };
 
   renderComments();
@@ -142,9 +167,9 @@
     if (hasError) return;
 
     comments.push({
-      name: nameInput.value,
+      name: sanitizeHtml(nameInput.value),
       date: getFormattedDate(),
-      text: textInput.value,
+      text: sanitizeHtml(textInput.value),
       likes: 0,
       isLiked: false,
     });
